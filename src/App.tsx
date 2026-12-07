@@ -2581,7 +2581,7 @@ function Empleados({notify}) {
 
   useEffect(()=>{load();},[]);
 
-  const openNew=()=>{setForm({nombre:"",dni:"",direccion:"",celular:"",fecha_ingreso:todayStr(),cargo:"",sueldo_base:0,activo:true,notas:""});setModal(true);};
+  const openNew=()=>{setForm({nombre:"",dni:"",direccion:"",celular:"",fecha_ingreso:todayStr(),cargo:"",sueldo_base:0,modalidad_sueldo:"",activo:true,notas:""});setModal(true);};
   const openEdit=(e)=>{setForm({...e});setModal(true);};
 
   const save=async()=>{
@@ -2589,8 +2589,8 @@ function Empleados({notify}) {
     setSaving(true);
     try{
       let err;
-      if(form.id){const r=await sb.from("gp_empleados").update({nombre:form.nombre,dni:form.dni,direccion:form.direccion,celular:form.celular,fecha_ingreso:form.fecha_ingreso,cargo:form.cargo,sueldo_base:Number(form.sueldo_base)||0,activo:form.activo,notas:form.notas}).eq("id",form.id);err=r.error;}
-      else{const r=await sb.from("gp_empleados").insert([{nombre:form.nombre,dni:form.dni,direccion:form.direccion,celular:form.celular,fecha_ingreso:form.fecha_ingreso,cargo:form.cargo,sueldo_base:Number(form.sueldo_base)||0,activo:form.activo,notas:form.notas}]);err=r.error;}
+      if(form.id){const r=await sb.from("gp_empleados").update({nombre:form.nombre,dni:form.dni,direccion:form.direccion,celular:form.celular,fecha_ingreso:form.fecha_ingreso,cargo:form.cargo,sueldo_base:Number(form.sueldo_base)||0,modalidad_sueldo:form.modalidad_sueldo||"",activo:form.activo,notas:form.notas}).eq("id",form.id);err=r.error;}
+      else{const r=await sb.from("gp_empleados").insert([{nombre:form.nombre,dni:form.dni,direccion:form.direccion,celular:form.celular,fecha_ingreso:form.fecha_ingreso,cargo:form.cargo,sueldo_base:Number(form.sueldo_base)||0,modalidad_sueldo:form.modalidad_sueldo||"",activo:form.activo,notas:form.notas}]);err=r.error;}
       if(err){notify("Error al guardar: "+err.message,"err");setSaving(false);return;}
       notify("Guardado");load();setModal(false);
     }catch(e){notify("Error","err");}
@@ -2651,45 +2651,94 @@ function Empleados({notify}) {
         </div>
 
         {/* Resumen top */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 2fr 1fr",gap:10,marginBottom:14}}>
-          <Card sx={{padding:14,background:"#040c18"}}>
-            <div style={{fontSize:9,color:"#ffffff",letterSpacing:1,marginBottom:4}}>INGRESO</div>
-            <div style={{fontSize:13,fontWeight:800,color:"#00d4ff"}}>{detEmp.fecha_ingreso||"—"}</div>
-            <div style={{fontSize:10,color:"#ffffff",marginTop:2}}>{getAntig(detEmp.fecha_ingreso)} de antigüedad</div>
-          </Card>
-          <Card sx={{padding:16,background:"#040c18",border:"1px solid #ff990044"}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-              <div style={{fontSize:10,fontWeight:800,color:"#ff9900",letterSpacing:1}}>🏖️ VACACIONES</div>
-              <div style={{display:"flex",gap:5}}>
-                {["2024","2025","2026","2027"].map(a=>(
-                  <button key={a} onClick={()=>setAnioVac(a)} style={{fontSize:8,padding:"2px 7px",borderRadius:4,border:`1px solid ${anioVac===a?"#ff9900":"#192a38"}`,background:anioVac===a?"#140800":"transparent",color:anioVac===a?"#ff9900":"#ffffff",cursor:"pointer",fontFamily:"inherit",fontWeight:anioVac===a?800:400}}>{a}</button>
-                ))}
-              </div>
+        {(()=>{
+          const aniosAntig=detEmp.fecha_ingreso?Math.floor((new Date()-new Date(detEmp.fecha_ingreso))/(1000*60*60*24*365)):0;
+          const pctAntig=aniosAntig>=3?3+(aniosAntig-3):0;
+          const sueldoBase=Number(detEmp.sueldo_base)||0;
+          const montoAntig=sueldoBase>0&&pctAntig>0?Math.round(sueldoBase*pctAntig/100):0;
+          const[sueldoEdit,setSueldoEdit]=React.useState(String(detEmp.sueldo_base||""));
+          const[modalEdit,setModalEdit]=React.useState(detEmp.modalidad_sueldo||"");
+          const[savingSueldo,setSavingSueldo]=React.useState(false);
+          const saveSueldo=async()=>{
+            setSavingSueldo(true);
+            const r=await sb.from("gp_empleados").update({sueldo_base:Number(sueldoEdit)||0,modalidad_sueldo:modalEdit.trim()}).eq("id",detEmp.id);
+            if(r.error){notify("Error al guardar: "+r.error.message,"err");}
+            else{setDetEmp(e=>({...e,sueldo_base:Number(sueldoEdit)||0,modalidad_sueldo:modalEdit.trim()}));notify("Sueldo actualizado ✓");}
+            setSavingSueldo(false);
+          };
+          return(
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:14}}>
+            {/* Col 1: Ingreso + Total pagado apilados */}
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              <Card sx={{padding:14,background:"#040c18",flex:1}}>
+                <div style={{fontSize:9,color:"#ffffff",letterSpacing:1,marginBottom:4}}>📅 INGRESO</div>
+                <div style={{fontSize:13,fontWeight:800,color:"#00d4ff"}}>{detEmp.fecha_ingreso||"—"}</div>
+                <div style={{fontSize:10,color:"#ffffff",marginTop:2}}>{getAntig(detEmp.fecha_ingreso)} de antigüedad</div>
+              </Card>
+              <Card sx={{padding:14,background:"#040c18",flex:1}}>
+                <div style={{fontSize:9,color:"#ffffff",letterSpacing:1,marginBottom:4}}>💰 TOTAL PAGADO</div>
+                <div style={{fontSize:13,fontWeight:800,color:"#00cc55"}}>{fmtM(totalPagado)}</div>
+                <div style={{fontSize:10,color:"#ffffff",marginTop:2}}>{pagos.length} pagos</div>
+              </Card>
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
-              <div style={{textAlign:"center",background:"#0d0507",borderRadius:8,padding:"10px 6px",border:"1px solid #ff990033"}}>
-                <div style={{fontSize:22,fontWeight:900,color:"#ff9900"}}>{vDet.corresponden}</div>
-                <div style={{fontSize:9,color:"#ffffff",marginTop:2,letterSpacing:1}}>ASIGNADOS</div>
+            {/* Col 2: Vacaciones sin cambios */}
+            <Card sx={{padding:16,background:"#040c18",border:"1px solid #ff990044"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                <div style={{fontSize:10,fontWeight:800,color:"#ff9900",letterSpacing:1}}>🏖️ VACACIONES</div>
+                <div style={{display:"flex",gap:5}}>
+                  {["2024","2025","2026","2027"].map(a=>(
+                    <button key={a} onClick={()=>setAnioVac(a)} style={{fontSize:8,padding:"2px 7px",borderRadius:4,border:`1px solid ${anioVac===a?"#ff9900":"#192a38"}`,background:anioVac===a?"#140800":"transparent",color:anioVac===a?"#ff9900":"#ffffff",cursor:"pointer",fontFamily:"inherit",fontWeight:anioVac===a?800:400}}>{a}</button>
+                  ))}
+                </div>
               </div>
-              <div style={{textAlign:"center",background:"#0d0507",borderRadius:8,padding:"10px 6px",border:"1px solid #ff440033"}}>
-                <div style={{fontSize:22,fontWeight:900,color:"#ff6666"}}>{vDet.tomados}</div>
-                <div style={{fontSize:9,color:"#ffffff",marginTop:2,letterSpacing:1}}>TOMADOS</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+                <div style={{textAlign:"center",background:"#0d0507",borderRadius:8,padding:"10px 6px",border:"1px solid #ff990033"}}>
+                  <div style={{fontSize:22,fontWeight:900,color:"#ff9900"}}>{vDet.corresponden}</div>
+                  <div style={{fontSize:9,color:"#ffffff",marginTop:2,letterSpacing:1}}>ASIGNADOS</div>
+                </div>
+                <div style={{textAlign:"center",background:"#0d0507",borderRadius:8,padding:"10px 6px",border:"1px solid #ff440033"}}>
+                  <div style={{fontSize:22,fontWeight:900,color:"#ff6666"}}>{vDet.tomados}</div>
+                  <div style={{fontSize:9,color:"#ffffff",marginTop:2,letterSpacing:1}}>TOMADOS</div>
+                </div>
+                <div style={{textAlign:"center",background:vDet.pendientes>0?"#03120a":"#0d0507",borderRadius:8,padding:"10px 6px",border:`1px solid ${vDet.pendientes>0?"#00882244":"#192a38"}`}}>
+                  <div style={{fontSize:22,fontWeight:900,color:vDet.pendientes>0?"#00cc55":"#ffffff"}}>{vDet.pendientes}</div>
+                  <div style={{fontSize:9,color:"#ffffff",marginTop:2,letterSpacing:1}}>PENDIENTES</div>
+                </div>
               </div>
-              <div style={{textAlign:"center",background:vDet.pendientes>0?"#03120a":"#0d0507",borderRadius:8,padding:"10px 6px",border:`1px solid ${vDet.pendientes>0?"#00882244":"#192a38"}`}}>
-                <div style={{fontSize:22,fontWeight:900,color:vDet.pendientes>0?"#00cc55":"#ffffff"}}>{vDet.pendientes}</div>
-                <div style={{fontSize:9,color:"#ffffff",marginTop:2,letterSpacing:1}}>PENDIENTES</div>
+              <div style={{fontSize:9,color:"#ffffff",marginTop:8,textAlign:"center"}}>
+                {vDet.corresponden>=5?`Corresponden ${vDet.corresponden} días (≥5 años antigüedad)`:vDet.corresponden>0?`Corresponden ${vDet.corresponden} días (<5 años antigüedad)`:"Sin vacaciones asignadas para este año"}
               </div>
-            </div>
-            <div style={{fontSize:9,color:"#ffffff",marginTop:8,textAlign:"center"}}>
-              {vDet.corresponden>=5?`Corresponden ${vDet.corresponden} días (≥5 años antigüedad)`:vDet.corresponden>0?`Corresponden ${vDet.corresponden} días (<5 años antigüedad)`:"Sin vacaciones asignadas para este año"}
-            </div>
-          </Card>
-          <Card sx={{padding:14,background:"#040c18"}}>
-            <div style={{fontSize:9,color:"#ffffff",letterSpacing:1,marginBottom:4}}>TOTAL PAGADO</div>
-            <div style={{fontSize:13,fontWeight:800,color:"#00cc55"}}>{fmtM(totalPagado)}</div>
-            <div style={{fontSize:10,color:"#ffffff",marginTop:2}}>{pagos.length} pagos</div>
-          </Card>
-        </div>
+            </Card>
+            {/* Col 3: Sueldo editable + antigüedad */}
+            <Card sx={{padding:14,background:"#040c18",border:"1px solid #00d4ff22"}}>
+              <div style={{fontSize:9,color:"#ffffff",letterSpacing:1,marginBottom:10}}>💵 SUELDO</div>
+              <div style={{marginBottom:8}}>
+                <div style={{fontSize:9,color:"#ffffff",marginBottom:3}}>Importe</div>
+                <div style={{display:"flex",gap:6}}>
+                  <input type="number" value={sueldoEdit} onChange={e=>setSueldoEdit(e.target.value)} style={{flex:1,background:"#060f1a",border:"1px solid #192a38",color:"#ffffff",padding:"5px 8px",borderRadius:5,fontFamily:"inherit",fontSize:12,outline:"none",minWidth:0}} placeholder="$0"/>
+                  <Btn v="g" sx={{padding:"4px 10px",fontSize:9,flexShrink:0}} onClick={saveSueldo} disabled={savingSueldo}>{savingSueldo?"...":"💾"}</Btn>
+                </div>
+              </div>
+              <div style={{marginBottom:10}}>
+                <div style={{fontSize:9,color:"#ffffff",marginBottom:3}}>Modalidad / Carga horaria</div>
+                <input value={modalEdit} onChange={e=>setModalEdit(e.target.value)} style={{width:"100%",background:"#060f1a",border:"1px solid #192a38",color:"#ffffff",padding:"5px 8px",borderRadius:5,fontFamily:"inherit",fontSize:11,outline:"none",boxSizing:"border-box"}} placeholder="ej: semana completa, 17hs fin de semana..."/>
+              </div>
+              <div style={{borderTop:"1px solid #192a38",paddingTop:8}}>
+                <div style={{fontSize:9,color:"#ffffff",letterSpacing:1,marginBottom:5}}>📊 ANTIGÜEDAD</div>
+                {pctAntig===0?(
+                  <div style={{fontSize:10,color:"#ffffff"}}>Sin adicional aún<br/><span style={{fontSize:9,color:"#3d5060"}}>Se suma +3% al cumplir 3 años</span></div>
+                ):(
+                  <div>
+                    <div style={{fontSize:10,color:"#ffffff",marginBottom:2}}>+{pctAntig}% adicional <span style={{color:"#3d5060",fontSize:9}}>({aniosAntig}a → 3% base{aniosAntig>3?` + ${aniosAntig-3}% extra`:""} )</span></div>
+                    {sueldoBase>0&&<div style={{fontSize:14,fontWeight:800,color:"#00cc55",marginTop:2}}>{fmtM(montoAntig)}</div>}
+                    {sueldoBase===0&&<div style={{fontSize:9,color:"#3d5060"}}>Cargá el importe para ver el monto</div>}
+                  </div>
+                )}
+              </div>
+            </Card>
+          </div>
+          );
+        })()}
 
         {/* Tabs */}
         <div style={{display:"flex",gap:8,marginBottom:12}}>
@@ -2796,7 +2845,7 @@ function Empleados({notify}) {
               if(!f.nombre?.trim()){notify("Nombre requerido","err");return;}
               setSaving(true);
               try{
-                await sb.from("gp_empleados").update({nombre:f.nombre,dni:f.dni,direccion:f.direccion,celular:f.celular,fecha_ingreso:f.fecha_ingreso,cargo:f.cargo,sueldo_base:Number(f.sueldo_base)||0,activo:f.activo,notas:f.notas}).eq("id",detEmp.id);
+                await sb.from("gp_empleados").update({nombre:f.nombre,dni:f.dni,direccion:f.direccion,celular:f.celular,fecha_ingreso:f.fecha_ingreso,cargo:f.cargo,sueldo_base:Number(f.sueldo_base)||0,modalidad_sueldo:f.modalidad_sueldo||"",activo:f.activo,notas:f.notas}).eq("id",detEmp.id);
                 const{data}=await sb.from("gp_empleados").select("*").eq("id",detEmp.id).single();
                 if(data){setDetEmp(data);setForm(null);}
                 notify("Guardado");load();
