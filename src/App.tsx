@@ -2552,6 +2552,9 @@ function Empleados({notify}) {
   const[tab,setTab]=useState("pagos");
   const[confirmDel,setConfirmDel]=useState(null);
   const[anioVac,setAnioVac]=useState(String(new Date().getFullYear()));
+  const[sueldoEdit,setSueldoEdit]=useState("");
+  const[modalEdit,setModalEdit]=useState("");
+  const[savingSueldo,setSavingSueldo]=useState(false);
 
   const[inasCount,setInasCount]=useState({});
 
@@ -2656,9 +2659,6 @@ function Empleados({notify}) {
           const pctAntig=aniosAntig>=3?3+(aniosAntig-3):0;
           const sueldoBase=Number(detEmp.sueldo_base)||0;
           const montoAntig=sueldoBase>0&&pctAntig>0?Math.round(sueldoBase*pctAntig/100):0;
-          const[sueldoEdit,setSueldoEdit]=React.useState(String(detEmp.sueldo_base||""));
-          const[modalEdit,setModalEdit]=React.useState(detEmp.modalidad_sueldo||"");
-          const[savingSueldo,setSavingSueldo]=React.useState(false);
           const saveSueldo=async()=>{
             setSavingSueldo(true);
             const r=await sb.from("gp_empleados").update({sueldo_base:Number(sueldoEdit)||0,modalidad_sueldo:modalEdit.trim()}).eq("id",detEmp.id);
@@ -2959,7 +2959,7 @@ function Empleados({notify}) {
               const diasAnt=e.fecha_ingreso?Math.round((new Date()-new Date(e.fecha_ingreso))/(1000*60*60*24)):0;
               const aniosAnt=diasAnt/365;
               const diasCorr=aniosAnt>=5?21:14;
-              return(<tr key={e.id} style={{cursor:"pointer"}} onClick={()=>{setDetId(e.id);setDetEmp(e);setTab("pagos");loadDet(e.id);}}>
+              return(<tr key={e.id} style={{cursor:"pointer"}} onClick={()=>{setDetId(e.id);setDetEmp(e);setSueldoEdit(String(e.sueldo_base||""));setModalEdit(e.modalidad_sueldo||"");setTab("pagos");loadDet(e.id);}}>
                 <td style={{fontWeight:700,color:"#ffffff"}}>{e.nombre}</td>
                 <td style={{fontSize:11,color:"#ffffff"}}>{e.cargo||"—"}</td>
                 <td style={{fontSize:11,color:"#00d4ff"}}>{e.local||"—"}</td>
