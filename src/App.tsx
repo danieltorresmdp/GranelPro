@@ -2663,7 +2663,7 @@ function Empleados({notify}) {
             setSavingSueldo(true);
             const r=await sb.from("gp_empleados").update({sueldo_base:Number(sueldoEdit)||0,modalidad_sueldo:modalEdit.trim()}).eq("id",detEmp.id);
             if(r.error){notify("Error al guardar: "+r.error.message,"err");}
-            else{setDetEmp(e=>({...e,sueldo_base:Number(sueldoEdit)||0,modalidad_sueldo:modalEdit.trim()}));notify("Sueldo actualizado ✓");}
+            else{setDetEmp(e=>({...e,sueldo_base:Number(sueldoEdit)||0,modalidad_sueldo:modalEdit.trim()}));load();notify("Sueldo actualizado ✓");}
             setSavingSueldo(false);
           };
           return(
