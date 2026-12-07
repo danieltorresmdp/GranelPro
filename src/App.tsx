@@ -324,7 +324,7 @@ const[view,setView]=useState("dash");
     return()=>{sb.removeChannel(ch);};
   },[session,loadFirst,loadAll]);
 
-  const handleLogin=(u)=>{const withTime={...u,loginAt:new Date().toISOString()};setSession(withTime);setPersistCart([]);setPersistCid("");setPersistCliQ("");setPersistPay("");setView(u.role==="admin"?"dash":"sale");if(u.role==="vendedor"&&u.local){(async()=>{const hoy=todayStr();const loc=locales.find(l=>l.name===u.local);if(loc?.auditoria_desde){await sb.rpc("vencer_tareas_anteriores",{p_local_name:u.local,p_fecha:hoy});await sb.rpc("generar_tareas_dia",{p_local_name:u.local,p_fecha:hoy,p_turno_unico:loc.turno_unico||false,p_cantidad:loc.conteos_por_dia||10});}})();}try{sessionStorage.setItem("gp_sess",JSON.stringify(withTime));}catch{}};
+  const handleLogin=(u)=>{const withTime={...u,loginAt:new Date().toISOString()};setSession(withTime);setPersistCart([]);setPersistCid("");setPersistCliQ("");setPersistPay("");setView(u.role==="admin"?"dash":"sale");if(u.role==="vendedor"&&u.local){(async()=>{const hoy=todayStr();const{data:locData}=await sb.from("gp_locales").select("*").eq("name",u.local).single();if(locData?.auditoria_desde){await sb.rpc("vencer_tareas_anteriores",{p_local_name:u.local,p_fecha:hoy});await sb.rpc("generar_tareas_dia",{p_local_name:u.local,p_fecha:hoy,p_turno_unico:locData.turno_unico||false,p_cantidad:locData.conteos_por_dia||10});}})();}try{sessionStorage.setItem("gp_sess",JSON.stringify(withTime));}catch{}};
   const handleLogout=()=>{setSession(null);setPersistCart([]);setPersistCid("");setPersistCliQ("");setPersistPay("");try{sessionStorage.removeItem("gp_sess");}catch{};setView("dash");};
 
   const localeNames=locales.length>0?locales.map((l)=>l.name):["Centro","Norte","Sur"];
